@@ -51,9 +51,20 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
 .tl{position:absolute;left:20px;bottom:20px;z-index:3;display:flex;gap:8px;align-items:center}
 .legend{position:absolute;left:20px;top:20px;z-index:3;display:flex;flex-direction:column;gap:8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#B9B5C0;background:rgba(18,18,22,.72);padding:12px 14px;border:1px solid rgba(255,255,255,.08)}
 .legend span{display:flex;align-items:center;gap:10px}
-.legend .jd{width:7px;height:7px;border-radius:50%;background:${PINK2};box-shadow:0 0 6px 2px rgba(244,104,156,.7)}
+.legend .jd{width:12px;height:12px;border-radius:50%;background:#C21C5A;border:1.5px solid rgba(255,190,214,.85)}
 .legend .fp{width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid ${PINK}}
 .mark{position:absolute;right:20px;top:18px;width:30px;opacity:.85;z-index:3}
+.cc{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#E7286F,#B0174F);border:2px solid rgba(255,190,214,.85);color:#fff;display:flex;align-items:center;justify-content:center;font:500 15px 'Cinzel',serif;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 6px rgba(231,40,111,.12),0 8px 24px rgba(0,0,0,.45);transform:translate(-50%,-50%);transition:opacity .3s,background .3s,box-shadow .2s}
+.cc:hover{box-shadow:0 0 0 8px rgba(231,40,111,.22),0 8px 24px rgba(0,0,0,.45)}
+.cc.sm{font-size:12px}
+.cc.ghost{background:rgba(231,40,111,.08);border-color:rgba(244,104,156,.45);color:rgba(255,255,255,.7);box-shadow:none}
+.cc.on{border-color:#fff;box-shadow:0 0 0 8px rgba(255,255,255,.14)}
+.ccn{position:absolute;transform:translate(-50%,0);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#D6D2DA;white-space:nowrap;font-weight:600;text-shadow:0 1px 6px #000}
+.rank{list-style:none;margin:0;padding:0;border-top:1px solid rgba(255,255,255,.1)}
+.rank li{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:15px;color:#E4E0E8;cursor:pointer}
+.rank li:hover{color:#fff}
+.rank li b{font-family:'Cinzel',serif;font-weight:400;font-size:17px;color:${PINK2}}
+.rank li.more{color:${PINK2};font-size:12px;letter-spacing:.2em;text-transform:uppercase;cursor:default}
 
 /* project card */
 .card{display:flex;gap:16px;align-items:stretch;background:#1A1A20;border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:border-color .2s,background .2s;position:relative}
@@ -149,6 +160,8 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
     this.link = this.getAttribute('link') || '/projects';
     this.P = (window.LVA_PROJECTS || []).map(function (p) { var o = Object.assign({}, p); o.xy = self.proj(p.lat, p.lng); return o; });
     this.G = window.LVA_GEO;
+    this.C = (this.G.jobCities || []).map(function (c) { var o = Object.assign({}, c); o.xy = self.proj(c.lat, c.lng); return o; });
+    this.city = null;
     this.filter = 'All'; this.showDots = true; this.active = null; this.touring = true; this.maps = [];
     var root = this.attachShadow({ mode: 'open' });
     root.appendChild(el('style', null, CSS));
@@ -166,7 +179,7 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
 
   LvaMap.prototype.proj = function (lat, lng) { var o = (window.LVA_GEO || {}).origin; return [(lng - o.lng) * o.kx, (o.lat - lat) * o.ky]; };
   LvaMap.prototype.byslug = function (s) { for (var i = 0; i < this.P.length; i++) if (this.P[i].slug === s) return this.P[i]; return null; };
-  LvaMap.prototype.visibleP = function () { var f = this.filter; return this.P.filter(function (p) { return f === 'All' || p.cat === f; }); };
+  LvaMap.prototype.visibleP = function () { var f = this.filter, c = this.city; return this.P.filter(function (p) { return (f === 'All' || p.cat === f) && (!c || p.city.indexOf(c.n) > -1); }); };
   LvaMap.prototype.href = function (p) { return this.link + '#' + p.slug; };
 
   /* ---------- builders ---------- */
@@ -181,9 +194,9 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
     var left = el('div', 'left');
     left.innerHTML = '<div class="eyebrow">Where we have worked</div>' +
       '<h2>Walls across<span>Dallas Fort Worth.</span></h2>' +
-      '<p class="lede">Every glowing dot is a finished LVA Mayan Stucco job. The bright pins are projects you can see on this site, with photos and films.</p>' +
+      '<p class="lede">Each circle counts the LVA Mayan Stucco jobs we have finished in that city. Zoom in and the pins open projects you can see on this site, with photos and films.</p>' +
       '<div class="stats">' + this.statsHTML() + '</div>' +
-      '<div class="feat"><div class="lab"><span>Now showing</span><span class="ix"></span></div><div class="slot"></div></div>' +
+      '<div class="feat"><div class="lab"><span class="lb">Now showing</span><span class="ix"></span></div><div class="slot"></div></div>' +
       '<div class="go"><a class="btn" href="' + this.link + '">Explore every project <span>&rarr;</span></a></div>';
     var mapBox = el('div', 'map');
     g.appendChild(left); g.appendChild(mapBox); d.appendChild(g);
@@ -199,9 +212,13 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
   };
   LvaMap.prototype.showOverviewCard = function () {
     if (!this.homeSlot) return;
-    this.homeIx.textContent = this.P.length + ' projects';
-    var ps = this.P.slice(0, 4).map(function (p) { return '<span style="flex:1;background:#222 url(' + p.photo + ') center/cover"></span>'; }).join('');
-    this.homeSlot.innerHTML = '<a class="card" href="' + this.link + '" style="min-height:112px"><div class="ph" style="width:160px;display:flex;gap:2px;background:none">' + ps + '</div><div class="bd"><div class="nm">All of Dallas Fort Worth</div><div class="mt"><span class="dot"></span>Commercial &middot; Tract homes &middot; Custom homes</div></div></a>';
+    var self = this;
+    this.homeIx.textContent = 'Finished jobs';
+    var top = this.C.slice(0, 5), rest = this.C.slice(5), restN = rest.reduce(function (a, c) { return a + c.jobs; }, 0);
+    var ul = el('ul', 'rank');
+    top.forEach(function (c) { var li = el('li', null, '<span>' + esc(c.n) + '</span><b>' + c.jobs + '</b>'); li.onclick = function () { self.stopTour(); self.cityFocus(c); }; ul.appendChild(li); });
+    ul.appendChild(el('li', 'more', '<span>+ ' + rest.length + ' more cities</span><b>' + restN + '</b>'));
+    this.homeSlot.innerHTML = ''; this.homeSlot.appendChild(ul);
   };
 
   LvaMap.prototype.buildProjects = function () {
@@ -210,7 +227,7 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
     var d = el('div', 'd'); var g = el('div', 'grid');
     var mapBox = el('div', 'map');
     var rail = el('div', 'rail');
-    rail.innerHTML = '<div class="rh"><div class="eyebrow">Project map</div><h3><span class="n"></span> projects</h3><p>' + this.G.jobsLabel + ' finished jobs across ' + this.G.citiesLabel + ' cities</p><div class="chips"></div><button class="tgl on" type="button"><span class="sw"></span>Show every finished job</button></div><div class="list"></div>';
+    rail.innerHTML = '<div class="rh"><div class="eyebrow">Project map</div><h3><span class="n"></span> projects</h3><p>' + this.G.jobsLabel + ' finished jobs across ' + this.G.citiesLabel + ' cities</p><div class="chips"></div><button class="tgl on" type="button"><span class="sw"></span>Show finished jobs by city</button></div><div class="list"></div>';
     g.appendChild(mapBox); g.appendChild(rail); d.appendChild(g); sec.appendChild(d);
     this.railN = rail.querySelector('.n'); this.listEl = rail.querySelector('.list');
     this.buildChips(rail.querySelector('.chips'));
@@ -237,6 +254,7 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
   LvaMap.prototype.setFilter = function (o) {
     var self = this; this.filter = o; this.stopTour();
     this.chipBoxes.forEach(function (b) { self.buildChips(b); });
+    this.renderCityChip();
     this.renderList();
     var vp = this.visibleP();
     if (this.active && vp.indexOf(this.active) < 0) this.active = null;
@@ -266,7 +284,7 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
   LvaMap.prototype.buildMobile = function (home) {
     var self = this;
     var m = el('div', 'm msec');
-    if (home) m.innerHTML = '<div class="mhead"><div class="eyebrow">Where we have worked</div><h2>Walls across<span>Dallas Fort Worth.</span></h2><p class="lede">Every glowing dot is a finished LVA Mayan Stucco job. Swipe the projects to fly the map.</p></div><div class="mstats">' + this.statsHTML() + '</div>';
+    if (home) m.innerHTML = '<div class="mhead"><div class="eyebrow">Where we have worked</div><h2>Walls across<span>Dallas Fort Worth.</span></h2><p class="lede">Each circle counts the LVA Mayan Stucco jobs we have finished in that city. Swipe the projects to fly the map.</p></div><div class="mstats">' + this.statsHTML() + '</div>';
     var mapBox = el('div', 'map mmap');
     m.appendChild(mapBox);
     var sheet = el('div', 'sheet');
@@ -318,7 +336,7 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
     var m = { box: box, cv: el('canvas'), ov: el('div', 'ov'), cx: 0, cy: 0, s: 10, w: 0, h: 0, opt: opt };
     box.appendChild(m.cv); box.appendChild(m.ov);
     if (opt.legend) {
-      var lg = el('div', 'legend', '<span><i class="jd"></i>Finished job</span><span><i class="fp"></i>Featured project</span>');
+      var lg = el('div', 'legend', '<span><i class="jd"></i>Finished jobs, by city</span><span><i class="fp"></i>Featured project</span>');
       box.appendChild(lg);
     }
     var mk = el('img', 'mark'); mk.src = '/img/tri-pink.png'; mk.alt = ''; box.appendChild(mk);
@@ -379,12 +397,12 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
     if (!vp.length) vp = this.visibleP();
     var b = this.bounds(vp);
     // include the job dot core so the overview shows the full glow
-    if (this.filter === 'All') { b = [Math.min(b[0], -16), Math.min(b[1], -20), Math.max(b[2], 24), Math.max(b[3], 16)]; }
+    if (this.filter === 'All' && !this.city && this.showDots) { var cb = this.bounds(this.C.filter(function (c) { return c.n !== 'Eustace'; })); b = [Math.min(b[0], cb[0]), Math.min(b[1], cb[1]), Math.max(b[2], cb[2]), Math.max(b[3], cb[3])]; }
     var t = this.fitTarget(m, b, m.opt.mobile ? 28 : 60);
     if (anim) this.flyTo(m, t, 900); else { m.cx = t.cx; m.cy = t.cy; m.s = t.s; m.anim = null; this.draw(m); }
   };
   LvaMap.prototype.focus = function (m, p, anim) {
-    var s = Math.max(10, Math.min(m.w, m.h) / 26);
+    var s = Math.max(19, Math.min(m.w, m.h) / 26);
     var lpad = (m.opt.mobile ? 0 : (this.mode === 'home' ? 0.16 : 0)) * m.w;
     var t = { cx: p.xy[0] - lpad / 2 / s, cy: p.xy[1] + (m.opt.mobile ? 0 : 0), s: s };
     if (anim) this.flyTo(m, t, 1300); else { m.cx = t.cx; m.cy = t.cy; m.s = t.s; this.draw(m); }
@@ -429,24 +447,38 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
       c.fillText((step * k) + ' MI', X(f[0]) + rr * 0.7 + 4, Y(f[1]) - rr * 0.7 - 4);
     }
     c.setLineDash([]);
-    // job dots
-    if (this.showDots) {
-      var r = Math.max(1.9, Math.min(2.5, s * 0.09));
-      c.globalCompositeOperation = 'lighter';
-      c.fillStyle = 'rgba(231,40,111,0.13)';
-      var dots = this.G.dots;
-      for (var i = 0; i < dots.length; i++) { var dx = X(dots[i][0]), dy = Y(dots[i][1]); if (dx < -10 || dy < -10 || dx > w + 10 || dy > h + 10) continue; c.beginPath(); c.arc(dx, dy, r * 3.4, 0, 6.283); c.fill(); }
-      c.fillStyle = 'rgba(255,140,185,0.85)';
-      for (i = 0; i < dots.length; i++) { dx = X(dots[i][0]); dy = Y(dots[i][1]); if (dx < -10 || dy < -10 || dx > w + 10 || dy > h + 10) continue; c.beginPath(); c.arc(dx, dy, r, 0, 6.283); c.fill(); }
-      c.globalCompositeOperation = 'source-over';
-    }
     // overlay: city labels, pins, tag
     var ov = m.ov; ov.innerHTML = '';
     var placed = [];
     function hit(x, y, ww, hh) { for (var q = 0; q < placed.length; q++) { var b = placed[q]; if (x < b[0] + b[2] && x + ww > b[0] && y < b[1] + b[3] && y + hh > b[1]) return true; } return false; }
     var zl = s < 6 ? 1 : s < 13 ? 2 : 3;
     // pins first so labels avoid them
-    var vp = this.visibleP(), pts = vp.map(function (p) { return { p: p, x: X(p.xy[0]), y: Y(p.xy[1]) }; });
+    var pinMode = s >= 16;
+    var circ = [];
+    if (this.showDots) {
+      this.C.forEach(function (ci) {
+        var x = X(ci.xy[0]), y = Y(ci.xy[1]), kf = Math.max(0.5, Math.min(1, s / 13)), d = Math.round((26 + Math.sqrt(ci.jobs) * 3.6) * kf);
+        d = Math.max(20, d);
+        if (pinMode) d = Math.max(22, Math.round(d * 0.7));
+        if (x < -d || y < -d || x > w + d || y > h + d) return;
+        var e = el('div', 'cc' + (ci.jobs < 10 ? ' sm' : '') + (pinMode ? ' ghost' : '') + (self.city === ci ? ' on' : ''), String(ci.jobs));
+        e.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + d + 'px;height:' + d + 'px;z-index:' + (pinMode ? 0 : 1000 - ci.jobs);
+        e.title = ci.n + ': ' + ci.jobs + ' finished jobs';
+        e.onclick = function (ev) { ev.stopPropagation(); self.stopTour(); self.cityFocus(ci); };
+        ov.appendChild(e);
+        placed.push([x - d / 2, y - d / 2, d, d]);
+        circ.push({ ci: ci, x: x, y: y, d: d });
+      });
+    }
+    circ.forEach(function (q) {
+      var lw = q.ci.n.length * 8.4 + 8, lx = q.x - lw / 2, ly = q.y + q.d / 2 + 3;
+      var own = [q.x - q.d / 2, q.y - q.d / 2, q.d, q.d], others = placed.filter(function (b) { return b !== own && !(b[0] === own[0] && b[1] === own[1]); });
+      var clash = others.some(function (b) { return lx < b[0] + b[2] && lx + lw > b[0] && ly < b[1] + b[3] && ly + 15 > b[1]; });
+      if (clash && q.ci.jobs < 40) return;
+      var nm = el('div', 'ccn', esc(q.ci.n)); nm.style.left = q.x + 'px'; nm.style.top = (ly + 2) + 'px'; ov.appendChild(nm);
+      placed.push([lx, ly, lw, 15]);
+    });
+    var vp = this.visibleP().filter(function (p) { return pinMode || !self.showDots || p === self.active; }), pts = vp.map(function (p) { return { p: p, x: X(p.xy[0]), y: Y(p.xy[1]) }; });
     var cl = [];
     pts.forEach(function (q) {
       if (q.x < -20 || q.y < -20 || q.x > w + 20 || q.y > h + 20) return;
@@ -477,12 +509,43 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
       var e = el('div', 'city', esc(ci.n)); e.style.left = x + 'px'; e.style.top = y + 'px'; ov.appendChild(e);
     });
     var tp = this.hover || this.active;
-    if (tp && vp.indexOf(tp) > -1) {
+    if (tp && this.visibleP().indexOf(tp) > -1 && (pinMode || tp === this.active || !this.showDots)) {
       var tx = X(tp.xy[0]), ty = Y(tp.xy[1]);
       if (tx > 0 && ty > 0 && tx < w && ty < h) { var tg = el('div', 'tag', esc(tp.name)); tg.style.left = tx + 'px'; tg.style.top = ty + 'px'; ov.appendChild(tg); }
     }
   };
 
+  LvaMap.prototype.cityFocus = function (ci) {
+    var self = this;
+    this.active = null;
+    if (this.mode === 'projects') { this.city = ci; this.renderList(); this.renderCityChip(); if (this.mrail) this.renderMCards(); }
+    this.maps.forEach(function (m) {
+      var list = self.P.filter(function (p) { return p.city.indexOf(ci.n) > -1; });
+      var t = list.length > 1 ? self.fitTarget(m, self.bounds(list.concat([ci])), 90) : { cx: ci.xy[0], cy: ci.xy[1], s: 0 };
+      t.s = Math.max(t.s, 24); if (t.s > 40) t.s = 40;
+      var lpad = (m.opt.mobile ? 0 : (self.mode === 'home' ? 0.16 : 0)) * m.w; t.cx = (list.length > 1 ? t.cx : ci.xy[0] - lpad / 2 / t.s);
+      self.flyTo(m, t, 1100);
+    });
+    if (this.homeSlot) {
+      var list = this.P.filter(function (p) { return p.city.indexOf(ci.n) > -1; });
+      this.homeIx.textContent = ci.jobs + ' finished job' + (ci.jobs === 1 ? '' : 's');
+      this.homeSlot.innerHTML = '';
+      var hd = el('div', 'card act', '<div class="bd" style="padding:16px 18px"><div class="nm">' + esc(ci.n) + '</div><div class="mt">' + (list.length ? list.length + ' featured project' + (list.length > 1 ? 's' : '') : 'No featured project here yet') + '</div></div>');
+      this.homeSlot.appendChild(hd);
+      list.slice(0, 2).forEach(function (p) { var a = el('a', 'card', self.cardHTML(p)); a.href = self.href(p); a.style.marginTop = '8px'; self.homeSlot.appendChild(a); });
+      if (list.length > 2) { var mr = el('a', null, 'See all ' + list.length + ' on the project map &rarr;'); mr.href = this.link; mr.style.cssText = 'display:block;margin-top:12px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#F4689C'; this.homeSlot.appendChild(mr); }
+    }
+  };
+  LvaMap.prototype.renderCityChip = function () {
+    var self = this;
+    (this.chipBoxes || []).forEach(function (b) {
+      var old = b.querySelector('.cityc'); if (old) old.remove();
+      if (!self.city) return;
+      var c = el('button', 'chip on cityc', esc(self.city.n) + ' &times;'); c.type = 'button';
+      c.onclick = function () { self.city = null; c.remove(); self.renderList(); if (self.mrail) self.renderMCards(); self.maps.forEach(function (m) { self.fitAll(m, true); }); };
+      b.appendChild(c);
+    });
+  };
   LvaMap.prototype.pinClick = function (p, m) {
     this.stopTour();
     if (this.mode === 'home' && !m.opt.mobile) { location.href = this.href(p); return; }
@@ -498,7 +561,7 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
     // desktop home card
     if (this.homeSlot) {
       var tl = this.tourList(), i = tl.indexOf(p);
-      this.homeIx.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(tl.length).padStart(2, '0');
+      this.homeIx.textContent = 'Project ' + String(i + 1).padStart(2, '0') + ' / ' + String(tl.length).padStart(2, '0');
       var a = el('a', 'card act', this.cardHTML(p)); a.href = this.href(p);
       this.homeSlot.innerHTML = ''; this.homeSlot.appendChild(a);
     }
@@ -528,7 +591,7 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
     var self = this, list = this.tourList(); if (!list.length) return;
     var i = list.indexOf(this.active);
     if (this.active && i === list.length - 1 && this.mode === 'home') {
-      this.active = null; this.showOverviewCard(); this.maps.forEach(function (m) { self.fitAll(m, true); });
+      this.active = null; this.city = null; this.showOverviewCard(); this.maps.forEach(function (m) { self.fitAll(m, true); });
       if (this.mrail) this.updateNav();
       return;
     }
