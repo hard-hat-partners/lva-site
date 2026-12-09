@@ -17,3 +17,11 @@
   for = "/fonts/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# HIDDEN PROJECT MAP PREVIEW (add-on for LVA). Keep this block after launch.
+# Not linked anywhere, not in the sitemap. Share the link only.
+[[headers]]
+  for = "/map-preview-r7k2x/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
