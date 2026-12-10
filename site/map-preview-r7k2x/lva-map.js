@@ -36,7 +36,7 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
 .map{position:relative;overflow:hidden;background:#131317;touch-action:none;cursor:grab;user-select:none}
 .map.drag{cursor:grabbing}
 .map canvas{position:absolute;inset:0;width:100%;height:100%}
-.ov{position:absolute;inset:0;pointer-events:none}
+.ov{position:absolute;inset:0;pointer-events:none;z-index:1}
 .city{position:absolute;transform:translate(-50%,-50%);font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#77737F;white-space:nowrap;font-weight:500}
 .pin{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:3px solid ${PINK};box-shadow:0 0 0 5px rgba(231,40,111,.18),0 0 16px 3px rgba(231,40,111,.5);pointer-events:auto;cursor:pointer;transition:transform .2s;z-index:5}
 .pin:hover{transform:scale(1.3)}
@@ -60,6 +60,11 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
 .inset svg{display:block}
 .inset b{display:block;font:600 10px 'Jost',sans-serif;letter-spacing:.2em;text-transform:uppercase;margin-top:6px;color:#E4E0E8}
 .inset i{display:block;font-style:normal;font-size:10px;color:#8E8A96;margin-top:2px}
+.map.locked{touch-action:pan-y;cursor:default}
+.lock{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding-bottom:22%;background:linear-gradient(180deg,rgba(18,18,22,0) 40%,rgba(18,18,22,.55));border:0;width:100%;cursor:pointer;touch-action:pan-y}
+.lock span{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 22px;border-radius:40px;background:#C21C5A;color:#fff;font:600 12px 'Jost',sans-serif;letter-spacing:.2em;text-transform:uppercase;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.done{position:absolute;left:10px;top:10px;z-index:21;height:36px;padding:0 16px;border-radius:40px;border:1px solid rgba(255,255,255,.35);background:rgba(18,18,22,.9);color:#fff;font:600 11px 'Jost',sans-serif;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;display:none}
+.map.open .done{display:block}
 .hint{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:7;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#B9B5C0;background:rgba(18,18,22,.8);padding:7px 14px;border:1px solid rgba(255,255,255,.08);pointer-events:none;white-space:nowrap}
 
 /* popup on the map */
@@ -405,9 +410,19 @@ h2 span{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;t
     bs[0].onclick = function (e) { e.stopPropagation(); self.flyTo(m, { cx: m.cx, cy: m.cy, s: Math.min(90, m.s * 1.6) }, 450); };
     bs[1].onclick = function (e) { e.stopPropagation(); self.flyTo(m, { cx: m.cx, cy: m.cy, s: Math.max(3, m.s / 1.6) }, 450); };
     box.appendChild(ct);
+    if (opt.mobile) {
+      var lk = el('button', 'lock', '<span>&#9757; Tap to explore the map</span>'); lk.type = 'button';
+      var dn = el('button', 'done', '&#10003; Done'); dn.type = 'button';
+      box.appendChild(lk); box.appendChild(dn);
+      var lock = function (on) { m.locked = on; box.classList.toggle('locked', on); box.classList.toggle('open', !on); lk.style.display = on ? '' : 'none'; if (on) self.closePop(); };
+      lk.onclick = function (e) { e.stopPropagation(); lock(false); };
+      dn.onclick = function (e) { e.stopPropagation(); lock(true); };
+      new IntersectionObserver(function (es) { es.forEach(function (en) { if (!en.isIntersecting && !m.locked) lock(true); }); }, { threshold: 0.15 }).observe(box);
+      lock(true);
+    }
     var st = null, moved = false;
     box.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('.pin,.clu,.cc,button,.pop')) return;
+      if (m.locked || e.target.closest('.pin,.clu,.cc,button,.pop')) return;
       st = { x: e.clientX, y: e.clientY, cx: m.cx, cy: m.cy }; moved = false; box.classList.add('drag'); box.setPointerCapture(e.pointerId);
     });
     box.addEventListener('pointermove', function (e) { if (!st) return; if (Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y) > 4) moved = true; m.cx = st.cx - (e.clientX - st.x) / m.s; m.cy = st.cy - (e.clientY - st.y) / m.s; m.anim = null; self.draw(m); });
